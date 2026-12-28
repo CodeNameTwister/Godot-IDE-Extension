@@ -13,7 +13,8 @@ const ICON_PUBLIC : Texture = preload("res://addons/_Godot-IDE_/shared_resources
 const ICON_VIRTUALS : Texture = preload("res://addons/_Godot-IDE_/shared_resources/func_virtual.svg")
 const ICON_PRIVATE : Texture = preload("res://addons/_Godot-IDE_/shared_resources/func_private.svg")
 const ICON_CHECKED : Texture = preload("res://addons/_Godot-IDE_/shared_resources/check.svg")
-#const ICON_WARNING : Texture = preload("res://addons/gd_override_functions/popup/icon/warning.png")
+const ICON_STATIC : Texture = preload("res://addons/_Godot-IDE_/shared_resources/static.svg")
+const ICON_WARNING : Texture = preload("res://addons/_Godot-IDE_/shared_resources/warning.png")
 
 const ICON_NATIVE_CLASS : Texture = preload("res://addons/_Godot-IDE_/shared_resources/Script.svg")
 const ICON_CUSTOM_CLASS : Texture = preload("res://addons/_Godot-IDE_/shared_resources/ScriptExtend.svg")
@@ -32,6 +33,7 @@ var include_paremeters : bool = false
 
 # FILTERS
 var _private_begin_equal_protected : bool = false
+var _static_filter : bool = false
 var _public_filter : bool = false
 var _private_filter : bool = false
 var _protected_filter : bool = true
@@ -62,6 +64,7 @@ var test_button: Callable = _testing
 #endregion
 
 #region filter_handler
+@export var static_button : Button
 @export var public_button : Button
 @export var protected_button : Button
 @export var private_button : Button
@@ -216,9 +219,26 @@ func make_tree(input_script : Script, filter_type : FILTER_TYPE = _last_filter) 
 			item.set_selectable(2, false)
 			for key : Variant in funcs.keys():
 				var sub_item : TreeItem = tree.create_item(item, -1)
-				var func_name : PackedStringArray = (funcs[key] as String).split('||', false, 2)
+				var fkey : String = (funcs[key] as String)
+				var type : int = 0
+				
+				if fkey.begins_with("["):
+					var y : int = 0
+					for z : String in ["[ST]", "[VR]"]:
+						y += 1
+						if fkey.begins_with(z):
+							fkey = fkey.trim_prefix(z)
+							type = y
+							break
+					
+				var func_name : PackedStringArray = fkey.split('||', false, 2)
+				
 				for fx : int in range(0, func_name.size(), 1):
 					sub_item.set_text(fx, func_name[fx])
+				
+				if func_name.size() > 2:
+					sub_item.set_tooltip_text(0, "{0} -> {1}".format([func_name[0], func_name[2]]))
+				
 				sub_item.set_text_alignment(1,HORIZONTAL_ALIGNMENT_CENTER)
 				sub_item.set_text_alignment(2,HORIZONTAL_ALIGNMENT_CENTER)
 				sub_item.set_selectable(1, false)
@@ -234,12 +254,24 @@ func make_tree(input_script : Script, filter_type : FILTER_TYPE = _last_filter) 
 					#else:
 					sub_item.set_icon_overlay(0, null)
 					sub_item.set_selectable(0, true)
-				if (key as String).begins_with(_char_private_function):
-					sub_item.set_icon(0, ICON_PRIVATE)
-				elif (key as String).begins_with(_char_virtual_function):
-					sub_item.set_icon(0, ICON_VIRTUALS)
-				else:
-					sub_item.set_icon(0, ICON_PUBLIC)
+				
+				if type == 0:
+					if (key as String).begins_with(_char_private_function):
+						sub_item.set_icon(0, ICON_PRIVATE)
+					elif (key as String).begins_with(_char_virtual_function):
+						sub_item.set_icon(0, ICON_VIRTUALS)
+					else:
+						sub_item.set_icon(0, ICON_PUBLIC)
+				elif type == 1:					
+					sub_item.set_icon(0, ICON_STATIC)
+					sub_item.set_tooltip_text(0, "static " + sub_item.get_tooltip_text(0))
+				elif type == 2:
+					sub_item.set_custom_color(0, Color.AQUA)
+					sub_item.set_tooltip_text(0, "@abstract " + sub_item.get_tooltip_text(0))
+					
+					if sub_item.get_icon_overlay(0) != ICON_CHECKED:
+						sub_item.set_icon_overlay(0, ICON_WARNING)
+
 	else:
 		for x : int in range(start, end, step):
 			var dict : Dictionary = base[x]
@@ -283,9 +315,26 @@ func make_tree(input_script : Script, filter_type : FILTER_TYPE = _last_filter) 
 			item.set_selectable(2, false)
 			for key : Variant in funcs.keys():
 				var sub_item : TreeItem = tree.create_item(item, -1)
-				var func_name : PackedStringArray = (funcs[key] as String).split('||', false, 2)
+				var fkey : String = (funcs[key] as String)
+				var type : int = 0
+				
+				if fkey.begins_with("["):
+					var y : int = 0
+					for z : String in ["[ST]", "[VR]"]:
+						y += 1
+						if fkey.begins_with(z):
+							fkey = fkey.trim_prefix(z)
+							type = y
+							break
+				
+				var func_name : PackedStringArray = fkey.split('||', false, 2)
+				
 				for fx : int in range(0, func_name.size(), 1):
 					sub_item.set_text(fx, func_name[fx])
+					
+				if func_name.size() > 2:
+					sub_item.set_tooltip_text(0, "func {0} -> {1}".format([func_name[0], func_name[2]]))
+						
 				sub_item.set_text_alignment(1,HORIZONTAL_ALIGNMENT_CENTER)
 				sub_item.set_text_alignment(2,HORIZONTAL_ALIGNMENT_CENTER)
 				sub_item.set_selectable(1, false)
@@ -301,12 +350,24 @@ func make_tree(input_script : Script, filter_type : FILTER_TYPE = _last_filter) 
 					#else:
 					sub_item.set_icon_overlay(0, null)
 					sub_item.set_selectable(0, true)
-				if (key as String).begins_with(_char_private_function):
-					sub_item.set_icon(0, ICON_PRIVATE)
-				elif (key as String).begins_with(_char_virtual_function):
+					
+				if type == 0:
+					if (key as String).begins_with(_char_private_function):
+						sub_item.set_icon(0, ICON_PRIVATE)
+					elif (key as String).begins_with(_char_virtual_function):
+						sub_item.set_icon(0, ICON_VIRTUALS)
+					else:
+						sub_item.set_icon(0, ICON_PUBLIC)
+				elif type == 1:					
+					sub_item.set_icon(0, ICON_STATIC)
+					sub_item.set_tooltip_text(0, "static " + sub_item.get_tooltip_text(0))
+				elif type == 2:
 					sub_item.set_icon(0, ICON_VIRTUALS)
-				else:
-					sub_item.set_icon(0, ICON_PUBLIC)
+					sub_item.set_custom_color(0, Color.AQUA)
+					sub_item.set_tooltip_text(0, "@abstract " + sub_item.get_tooltip_text(0))
+					
+					if sub_item.get_icon_overlay(0) != ICON_CHECKED:
+						sub_item.set_icon_overlay(0, ICON_WARNING)	
 
 	if root.get_child_count() == 0:
 		root.set_text(0, "No functions aviables!")
@@ -398,6 +459,27 @@ func _on_change_order_pressed() -> void:
 				tree_item.collapsed = collapsed[txt]
 			tree_item = tree_item.get_next()
 
+func _on_static_filter_pressed() -> void:
+	var root : TreeItem = tree.get_root()
+	var collapsed : Dictionary = {}
+
+	if root:
+		var tree_item : TreeItem = root.get_first_child()
+		while null != tree_item:
+			collapsed[tree_item.get_text(0)] = tree_item.collapsed
+			tree_item = tree_item.get_next()
+
+	_static_filter = !_static_filter
+	make_tree(_last_script, _last_filter)
+
+	root = tree.get_root()
+	if root:
+		var tree_item : TreeItem = root.get_first_child()
+		while null != tree_item:
+			var txt : String = str(tree_item.get_text(0))
+			if collapsed.has(txt):
+				tree_item.collapsed = collapsed[txt]
+			tree_item = tree_item.get_next()
 
 func _on_public_filter_pressed() -> void:
 	var root : TreeItem = tree.get_root()
@@ -570,6 +652,8 @@ func _init() -> void:
 	tree.multi_selected.connect(_on_tree_multi_selected)
 	cancel_button.pressed.connect(_on_cancel_button)
 
+	if static_button:
+		static_button.pressed.connect(_on_static_filter_pressed)
 	if public_button:
 		public_button.pressed.connect(_on_public_filter_pressed)
 	if protected_button:
@@ -891,7 +975,7 @@ func _get_name(script : Script, ref_data : Dictionary) -> StringName:
 func _clear_funcs(script : Script) -> Dictionary:
 	var out : Dictionary = {}
 	if Engine.is_editor_hint():
-		var rgx : RegEx = RegEx.create_from_string("(?m)^func\\s+(\\w*)\\s*\\(")
+		var rgx : RegEx = RegEx.create_from_string("(?m)^(?:static[\\t\\s]+)?func[\\t\\s]+(\\w*)[\\t\\s]*\\(|^static[\\t\\s]+func[\\t\\s]+(\\w*)[\\t\\s]*\\(")
 		var source : String = script.source_code
 		var script_editor: ScriptEditor = EditorInterface.get_script_editor()
 		var scripts_editors : Array[ScriptEditorBase] = script_editor.get_open_script_editors()
@@ -941,6 +1025,13 @@ func _generate_native(native :  StringName, data : Dictionary, index : int = 0) 
 	else:
 		for dict: Dictionary in ClassDB.class_get_method_list(native):
 			#region conditional
+			if dict.flags & METHOD_FLAG_VIRTUAL_REQUIRED > 0:
+				funcs[dict.name] =_get_header_virtual(dict)
+				continue
+			if _static_filter:
+				if dict.flags & METHOD_FLAG_STATIC > 0:
+					funcs[dict.name] =_get_header_virtual(dict)
+					continue
 			if _protected_filter:
 				if dict.flags & METHOD_FLAG_VIRTUAL > 0:
 					funcs[dict.name] =_get_header_virtual(dict)
@@ -1005,9 +1096,20 @@ func _generate(script : Script, data : Dictionary, index : int = -1) -> int:
 			var func_name: StringName = dict.name
 			if func_name.begins_with("@"):continue
 			#region conditional
+			if dict.flags & METHOD_FLAG_VIRTUAL_REQUIRED > 0:
+				funcs[dict.name] =_get_header_virtual(dict)
+				continue
+				
+			if _static_filter:
+				if dict.flags & METHOD_FLAG_STATIC > 0:
+					funcs[func_name] =_get_header_virtual(dict)
+					continue
+				
 			if _protected_filter:
 				if (func_name.begins_with(_char_virtual_function) and !func_name.begins_with(_char_private_function)) or dict.flags & METHOD_FLAG_VIRTUAL > 0:
 					funcs[func_name] = _get_header_virtual(dict)
+					continue
+				
 			if _public_filter:
 				if _private_begin_equal_protected:
 					if !func_name.begins_with(_char_virtual_function):
@@ -1046,6 +1148,9 @@ func _get_header_virtual(dict : Dictionary) -> String:
 	var separator : String = ""
 	var default_args : Array = dict["default_args"]
 	var _default_index : int = default_args.size()
+	var flag : int = dict.get("flags", 0)
+	var _global : bool = flag & METHOD_FLAG_STATIC
+	var _abst : bool = flag & METHOD_FLAG_VIRTUAL_REQUIRED
 
 	for y : int in range(args.size() - 1, -1, -1):
 		var arg : Dictionary = args[y]
@@ -1091,6 +1196,11 @@ func _get_header_virtual(dict : Dictionary) -> String:
 
 	if params.is_empty():
 		params = "-"
+		
+	if _abst:
+		return "[VR]{0}||{1}||{2}".format([dict["name"], params, return_type]).replace(" ", "")
+	elif _global:
+		return "[ST]{0}||{1}||{2}".format([dict["name"], params, return_type]).replace(" ", "")
 	return "{0}||{1}||{2}".format([dict["name"], params, return_type]).replace(" ", "") #Replace x more space.
 
 func _get_full_header_virtual(dict : Dictionary) -> String:
@@ -1099,7 +1209,9 @@ func _get_full_header_virtual(dict : Dictionary) -> String:
 	var separator : String = ""
 	var default_args : Array = dict["default_args"]
 	var _default_index : int = default_args.size()
-
+	var flag : int = dict.get("flags", 0)
+	var _global : bool = flag & METHOD_FLAG_STATIC
+	
 	for y : int in range(args.size() - 1, -1, -1):
 		var arg : Dictionary = args[y]
 		var txt : String = arg["name"]
@@ -1155,6 +1267,9 @@ func _get_full_header_virtual(dict : Dictionary) -> String:
 				return_value = "return []"
 			else:
 				return_value = str("return ", return_type,"()")
+				
+	if _global:
+		return "static func {0}({1}) -> {2}:\n\t#TODO: code here :)\n\t{3}".format([dict["name"], params, return_type, return_value])
 	return "func {0}({1}) -> {2}:\n\t#TODO: code here :)\n\t{3}".format([dict["name"], params, return_type, return_value])
 
 func _get_type(_typeof : int) -> String:

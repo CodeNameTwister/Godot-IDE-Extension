@@ -5,6 +5,7 @@
 [ext_resource type="Texture2D" uid="uid://8d2rnsotc3o4" path="res://addons/_Godot-IDE_/shared_resources/func_virtual.svg" id="3_t5ujg"]
 [ext_resource type="Texture2D" uid="uid://e0vxr1d0t1ug" path="res://addons/_Godot-IDE_/shared_resources/InterfaceScript.svg" id="4_yees5"]
 [ext_resource type="StyleBox" uid="uid://daq1bri8pp6lp" path="res://addons/_Godot-IDE_/plugins/gd_override_functions/popup/button/pressed.tres" id="5_obeej"]
+[ext_resource type="Texture2D" uid="uid://rcjwkdw7f7jn" path="res://addons/_Godot-IDE_/shared_resources/static.svg" id="6_3abrg"]
 [ext_resource type="Texture2D" uid="uid://bg6s1dykmifeu" path="res://addons/_Godot-IDE_/shared_resources/func_public.svg" id="6_kuyjr"]
 [ext_resource type="Texture2D" uid="uid://b14erlx0fi6nf" path="res://addons/_Godot-IDE_/shared_resources/func_private.svg" id="7_edrjb"]
 
@@ -20,11 +21,11 @@ corner_radius_top_right = 2
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_knkse"]
 bg_color = Color(0.196078, 0.392157, 0.588235, 1)
 
-[node name="Virtuals" type="PopupPanel" unique_id=1137873232 node_paths=PackedStringArray("tree", "accept_button", "cancel_button", "check_generate_at_line", "interface_generate_button", "virtual_generate_button", "order_button", "public_button", "protected_button", "private_button", "interface_button")]
+[node name="Virtuals" type="PopupPanel" unique_id=1137873232 node_paths=PackedStringArray("tree", "accept_button", "cancel_button", "check_generate_at_line", "interface_generate_button", "virtual_generate_button", "order_button", "static_button", "public_button", "protected_button", "private_button", "interface_button")]
 oversampling_override = 1.0
 title = "GD Override Functions"
 initial_position = 4
-size = Vector2i(1095, 627)
+size = Vector2i(819, 512)
 visible = true
 transient_to_focused = true
 unresizable = false
@@ -37,6 +38,7 @@ check_generate_at_line = NodePath("Container/CheckConfig0")
 interface_generate_button = NodePath("Container/HBoxContainer/interface_generate_btn")
 virtual_generate_button = NodePath("Container/HBoxContainer/virtual_generate_btn")
 order_button = NodePath("Container/HBoxContainer/order")
+static_button = NodePath("Container/HBoxContainer/static_btn")
 public_button = NodePath("Container/HBoxContainer/public_btn")
 protected_button = NodePath("Container/HBoxContainer/protected_btn")
 private_button = NodePath("Container/HBoxContainer/private_btn")
@@ -45,8 +47,8 @@ interface_button = NodePath("Container/HBoxContainer/interface_btn")
 [node name="Container" type="VBoxContainer" parent="." unique_id=1550391871]
 offset_left = 4.0
 offset_top = 4.0
-offset_right = 1091.0
-offset_bottom = 623.0
+offset_right = 815.0
+offset_bottom = 508.0
 
 [node name="TittleContainer" type="PanelContainer" parent="Container" unique_id=1744800625]
 custom_minimum_size = Vector2(24, 24)
@@ -95,6 +97,21 @@ icon = ExtResource("4_yees5")
 layout_mode = 2
 size_flags_horizontal = 10
 text = "Filters Methods"
+
+[node name="static_btn" type="Button" parent="Container/HBoxContainer" unique_id=943628437]
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+tooltip_text = "Static  methods.
+
+Example:
+static func method()
+static func _another_method()
+static func foo()"
+theme_override_font_sizes/font_size = 16
+theme_override_styles/pressed = ExtResource("5_obeej")
+toggle_mode = true
+icon = ExtResource("6_3abrg")
+icon_alignment = 1
 
 [node name="public_btn" type="Button" parent="Container/HBoxContainer" unique_id=352541212]
 custom_minimum_size = Vector2(16, 16)
@@ -176,6 +193,7 @@ select_mode = 2
 
 [node name="CheckConfig0" type="CheckBox" parent="Container" unique_id=101904156]
 layout_mode = 2
+button_pressed = true
 text = "Generate at end of line"
 
 [node name="FooterContainer" type="HBoxContainer" parent="Container" unique_id=1525573513]
